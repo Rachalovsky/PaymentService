@@ -1,7 +1,7 @@
 from pydantic_settings import BaseSettings
 
-
 ENV_FILE = ".env"
+
 
 class PostgresSettings(BaseSettings):
     POSTGRES_USER: str
@@ -15,8 +15,20 @@ class PostgresSettings(BaseSettings):
         extra = "ignore"
 
     @property
-    def DATABASE_URL(self) -> str:
-        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+    def DATABASE_URL_ASYNC(self) -> str:
+        """Async URL for application (SQLAlchemy + asyncpg)."""
+        return (
+            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
+
+    @property
+    def DATABASE_URL_SYNC(self) -> str:
+        """Sync URL for Alembic migrations (psycopg)."""
+        return (
+            f"postgresql+psycopg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
 
 
 class RabbitMQSettings(BaseSettings):
@@ -32,6 +44,7 @@ class RabbitMQSettings(BaseSettings):
     @property
     def RABBITMQ_URL(self) -> str:
         return f"amqp://{self.RABBITMQ_USER}:{self.RABBITMQ_PASSWORD}@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}"
+
 
 class Settings(BaseSettings):
     postgres: PostgresSettings = PostgresSettings()
