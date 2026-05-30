@@ -5,8 +5,9 @@ from pathlib import Path
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 from src.core.config import settings
-from src.db.models import OutboxEvent, Payment  # noqa: F401
 from src.db.models.base import Base
+from src.db.models.outbox import OutboxEvent  # noqa: F401
+from src.db.models.payments import Payment  # noqa: F401
 
 config = context.config
 
