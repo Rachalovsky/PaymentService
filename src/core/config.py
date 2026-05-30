@@ -47,6 +47,8 @@ class RabbitMQSettings(BaseSettings):
 
 
 class Settings(BaseSettings):
+    API_KEY: str
+
     postgres: PostgresSettings = PostgresSettings()
     rabbitmq: RabbitMQSettings = RabbitMQSettings()
 
