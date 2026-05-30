@@ -1,0 +1,13 @@
+.venv
+.idea
+.vscode
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.git
+.env
+*.pdf
+tests
+ROADMAP.md
+README.md
