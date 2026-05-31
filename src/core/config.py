@@ -38,6 +38,12 @@ class RabbitMQSettings(BaseSettings):
     RABBITMQ_HOST: str
     RABBITMQ_PORT: int
 
+    EXCHANGE_PAYMENTS: str = "payments"
+    QUEUE_PAYMENTS_NEW: str = "payments.new"
+    QUEUE_PAYMENTS_DLQ: str = "payments.dlq"
+    ROUTING_PAYMENT_NEW: str = "payment.new"
+    ROUTING_PAYMENT_DEAD: str = "payment.dead"
+
     @property
     def RABBITMQ_URL(self) -> str:
         return f"amqp://{self.RABBITMQ_USER}:{self.RABBITMQ_PASSWORD}@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}"
@@ -47,6 +53,13 @@ class Settings(BaseSettings):
     model_config = _settings_config
 
     API_KEY: str
+    DEBUG: bool = False
+
+    OUTBOX_POLL_INTERVAL_SEC: int = 1
+    OUTBOX_BATCH_SIZE: int = 50
+    WEBHOOK_TIMEOUT_SEC: int = 5
+    MAX_RETRY_ATTEMPTS: int = 3
+    RETRY_TTL_MS: int = 5000
 
     postgres: PostgresSettings = PostgresSettings()
     rabbitmq: RabbitMQSettings = RabbitMQSettings()
