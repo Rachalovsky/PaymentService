@@ -3,13 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
 
-from src.api.dependencies import get_payment_service
 from src.api.v1.schemas.payments import (
     PaymentCreateRequest,
     PaymentCreateResponse,
     PaymentReadResponse,
 )
 from src.core.security import verify_api_key
+from src.di.api import get_payment_service
 from src.domain.payment import PaymentCreate
 from src.services.payment_service import PaymentService
 
