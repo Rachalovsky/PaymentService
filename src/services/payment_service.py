@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from src.core.config import settings
 from src.db.models.outbox import OutboxEvent
 from src.db.models.payments import Payment
 from src.db.repository.outbox import OutboxRepository
@@ -7,8 +8,6 @@ from src.db.repository.payments import PaymentRepository
 from src.domain.enums import PaymentStatus
 from src.domain.exceptions import DuplicatePaymentError, IdempotencyKeyConflict, PaymentNotFound
 from src.domain.payment import PaymentCreate
-
-OUTBOX_TOPIC_PAYMENT_NEW = "payment.new"
 
 
 class PaymentService:
@@ -60,7 +59,7 @@ class PaymentService:
             await self._outbox_repo.add(
                 OutboxEvent(
                     aggregate_id=payment.id,
-                    topic=OUTBOX_TOPIC_PAYMENT_NEW,
+                    topic=settings.rabbitmq.ROUTING_PAYMENT_NEW,
                     payload={
                         "payment_id": str(payment.id),
                         "idempotency_key": idempotency_key,
