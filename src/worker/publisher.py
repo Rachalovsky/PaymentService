@@ -15,6 +15,7 @@ async def run_outbox_publisher(
     broker: RabbitBroker,
 ) -> None:
     """Фоновый poll outbox → RabbitMQ (retry при сбое — на следующем тике)."""
+
     async def publish(payload: dict, routing_key: str) -> None:
         await broker.publish(
             payload,

@@ -9,7 +9,6 @@ from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from psycopg import sql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
 from src.api.main import app
 from src.core.config import PostgresSettings, settings
 from src.db.conn import get_db
