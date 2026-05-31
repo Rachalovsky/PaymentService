@@ -9,6 +9,7 @@ from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from psycopg import sql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
 from src.api.main import app
 from src.core.config import PostgresSettings, settings
 from src.db.conn import get_db
@@ -110,6 +111,11 @@ async def async_engine(test_db_urls: dict[str, str]):
     await engine.dispose()
 
 
+@pytest.fixture(scope="session")
+def session_factory(async_engine):
+    return async_sessionmaker(bind=async_engine, expire_on_commit=False)
+
+
 @pytest.fixture(autouse=True)
 def _truncate_tables(test_db_urls: dict[str, str]) -> Generator[None, None, None]:
     dsn = test_db_urls["sync"].replace("postgresql+psycopg://", "postgresql://", 1)
@@ -120,8 +126,7 @@ def _truncate_tables(test_db_urls: dict[str, str]) -> Generator[None, None, None
 
 
 @pytest.fixture
-async def db_session(async_engine) -> AsyncGenerator[AsyncSession, None]:
-    session_factory = async_sessionmaker(bind=async_engine, expire_on_commit=False)
+async def db_session(session_factory) -> AsyncGenerator[AsyncSession, None]:
     async with session_factory() as session:
         yield session
 

@@ -1,4 +1,4 @@
-.PHONY: help lint test up down up-deps logs ps build migrate migrate-docker
+.PHONY: help lint test up down up-deps logs ps build migrate migrate-docker worker
 
 .DEFAULT_GOAL := help
 
@@ -13,6 +13,7 @@ help:
 	@echo "    make lint      ruff check + format"
 	@echo "    make test      pytest (нужен postgres: make up-deps)"
 	@echo "    make migrate   alembic upgrade head"
+	@echo "    make worker    outbox publisher + RabbitMQ (нужны postgres, rabbitmq)"
 	@echo ""
 	@echo "  Docker Compose:"
 	@echo "    make up        postgres + init_db (миграции) + rabbitmq + api"
@@ -50,6 +51,9 @@ build:
 
 migrate-docker:
 	$(COMPOSE) run --rm init_db
+
+worker:
+	$(POETRY) python -m src.worker.main
 
 ps:
 	$(COMPOSE) ps
