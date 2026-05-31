@@ -5,12 +5,17 @@ from pathlib import Path
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 from src.core.config import settings
-from src.db.models import OutboxEvent, Payment  # noqa: F401
 from src.db.models.base import Base
+from src.db.models.outbox import OutboxEvent  # noqa: F401
+from src.db.models.payments import Payment  # noqa: F401
 
 config = context.config
 
-config.set_main_option("sqlalchemy.url", settings.postgres.DATABASE_URL_SYNC)
+# Не перезаписывать URL, заданный извне (pytest, CI) через Config.set_main_option
+_PLACEHOLDER_URL = "driver://user:pass@localhost/dbname"
+_configured_url = config.get_main_option("sqlalchemy.url")
+if not _configured_url or _configured_url == _PLACEHOLDER_URL:
+    config.set_main_option("sqlalchemy.url", settings.postgres.DATABASE_URL_SYNC)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -81,8 +86,10 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    section = config.get_section(config.config_ini_section, {}) or {}
+    section["sqlalchemy.url"] = config.get_main_option("sqlalchemy.url")
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
+        section,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
