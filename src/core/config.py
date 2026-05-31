@@ -1,18 +1,17 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = ".env"
+_settings_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
 
 class PostgresSettings(BaseSettings):
+    model_config = _settings_config
+
     POSTGRES_USER: str
     POSTGRES_HOST: str
     POSTGRES_PORT: int
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
-
-    class Config:
-        env_file = ENV_FILE
-        extra = "ignore"
 
     @property
     def DATABASE_URL_ASYNC(self) -> str:
@@ -32,14 +31,12 @@ class PostgresSettings(BaseSettings):
 
 
 class RabbitMQSettings(BaseSettings):
+    model_config = _settings_config
+
     RABBITMQ_USER: str
     RABBITMQ_PASSWORD: str
     RABBITMQ_HOST: str
     RABBITMQ_PORT: int
-
-    class Config:
-        env_file = ENV_FILE
-        extra = "ignore"
 
     @property
     def RABBITMQ_URL(self) -> str:
@@ -47,15 +44,12 @@ class RabbitMQSettings(BaseSettings):
 
 
 class Settings(BaseSettings):
+    model_config = _settings_config
+
     API_KEY: str
 
     postgres: PostgresSettings = PostgresSettings()
     rabbitmq: RabbitMQSettings = RabbitMQSettings()
 
-    class Config:
-        env_file = ENV_FILE
-        extra = "ignore"
 
-
-# Экземпляр настроек
 settings = Settings()
