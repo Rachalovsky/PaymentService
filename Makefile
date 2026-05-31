@@ -1,4 +1,4 @@
-.PHONY: help lint test up down up-deps logs ps build migrate
+.PHONY: help lint test up down up-deps logs ps build migrate migrate-docker
 
 .DEFAULT_GOAL := help
 
@@ -15,7 +15,7 @@ help:
 	@echo "    make migrate   alembic upgrade head"
 	@echo ""
 	@echo "  Docker Compose:"
-	@echo "    make up        поднять все сервисы (postgres, rabbitmq, api)"
+	@echo "    make up        postgres + init_db (миграции) + rabbitmq + api"
 	@echo "    make up-deps   только postgres + rabbitmq (для тестов / локального API)"
 	@echo "    make down      остановить контейнеры"
 	@echo "    make build     пересобрать образ api"
@@ -46,7 +46,10 @@ up-deps:
 	$(COMPOSE) up -d postgres rabbitmq
 
 build:
-	$(COMPOSE) build api
+	$(COMPOSE) build api init_db
+
+migrate-docker:
+	$(COMPOSE) run --rm init_db
 
 ps:
 	$(COMPOSE) ps

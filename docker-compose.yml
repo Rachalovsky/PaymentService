@@ -19,7 +19,7 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: payment-rabbitmq
-    environment:  
+    environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
@@ -32,6 +32,21 @@ services:
       interval: 10s
       timeout: 10s
     restart: unless-stopped
+
+  init_db:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: payment-init-db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   api:
     build:
@@ -46,8 +61,8 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      init_db:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
     healthcheck:
