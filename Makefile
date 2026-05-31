@@ -1,24 +1,55 @@
-.PHONY: help lint test
+.PHONY: help lint test up down up-deps logs ps build migrate
 
 .DEFAULT_GOAL := help
 
 POETRY := poetry run
 RUFF_PATHS := src tests alembic
+COMPOSE := docker-compose
 
 help:
 	@echo "Payment Service — доступные команды:"
 	@echo ""
-	@echo "  make lint   Линтер + форматтер (ruff check --fix, ruff format)"
-	@echo "              Пути: $(RUFF_PATHS)"
+	@echo "  Локальная разработка:"
+	@echo "    make lint      ruff check + format"
+	@echo "    make test      pytest (нужен postgres: make up-deps)"
+	@echo "    make migrate   alembic upgrade head"
 	@echo ""
-	@echo "  make test   Интеграционные тесты API (нужен postgres: docker compose up -d postgres)"
+	@echo "  Docker Compose:"
+	@echo "    make up        поднять все сервисы (postgres, rabbitmq, api)"
+	@echo "    make up-deps   только postgres + rabbitmq (для тестов / локального API)"
+	@echo "    make down      остановить контейнеры"
+	@echo "    make build     пересобрать образ api"
+	@echo "    make ps        статус контейнеров"
+	@echo "    make logs      логи всех сервисов (follow)"
 	@echo ""
-	@echo "  make help   Показать эту справку"
+	@echo "    make help      эта справка"
 
-# Линтер и форматтер: импорты, стиль, автоисправление
 lint:
 	$(POETRY) ruff check $(RUFF_PATHS) --fix
 	$(POETRY) ruff format $(RUFF_PATHS)
 
 test:
 	$(POETRY) pytest -v
+
+migrate:
+	$(POETRY) alembic upgrade head
+
+# --- Docker Compose ---
+
+up:
+	$(COMPOSE) up -d
+
+down:
+	$(COMPOSE) down
+
+up-deps:
+	$(COMPOSE) up -d postgres rabbitmq
+
+build:
+	$(COMPOSE) build api
+
+ps:
+	$(COMPOSE) ps
+
+logs:
+	$(COMPOSE) logs -f
