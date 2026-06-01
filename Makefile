@@ -16,10 +16,10 @@ help:
 	@echo "    make worker    outbox publisher + RabbitMQ (нужны postgres, rabbitmq)"
 	@echo ""
 	@echo "  Docker Compose:"
-	@echo "    make up        postgres + init_db (миграции) + rabbitmq + api"
+	@echo "    make up        postgres + init_db + rabbitmq + api + worker"
 	@echo "    make up-deps   только postgres + rabbitmq (для тестов / локального API)"
 	@echo "    make down      остановить контейнеры"
-	@echo "    make build     пересобрать образ api"
+	@echo "    make build     пересобрать образы api, worker, init_db"
 	@echo "    make ps        статус контейнеров"
 	@echo "    make logs      логи всех сервисов (follow)"
 	@echo ""
@@ -47,7 +47,7 @@ up-deps:
 	$(COMPOSE) up -d postgres rabbitmq
 
 build:
-	$(COMPOSE) build api init_db
+	$(COMPOSE) build api worker init_db
 
 migrate-docker:
 	$(COMPOSE) run --rm init_db

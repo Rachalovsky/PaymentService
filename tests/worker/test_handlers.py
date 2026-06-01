@@ -42,7 +42,10 @@ class TestWebhookService:
     """Тесты WebhookService: одна попытка и send_with_retry."""
 
     async def test_send_calls_client_with_payload(self) -> None:
-        """WebhookService формирует payload из Payment и вызывает client.post."""
+        """Кейс: payment с полями StrEnum (как в unit-тестах без БД).
+
+        Ожидаем: send один раз вызывает client.post с корректным payload.
+        """
         client = AsyncMock(spec=WebhookClient)
         service = WebhookService(client)
         payment = _payment()
@@ -56,10 +59,26 @@ class TestWebhookService:
                 "payment_id": str(payment.id),
                 "status": "succeeded",
                 "amount": str(payment.amount),
-                "currency": payment.currency.value,
+                "currency": "USD",
                 "idempotency_key": payment.idempotency_key,
             },
         }
+
+    async def test_send_accepts_orm_string_fields(self) -> None:
+        """Кейс: payment после SELECT из БД — status и currency как str, не StrEnum.
+
+        Ожидаем: send формирует payload без ошибки, status и currency совпадают со строками из БД.
+        """
+        client = AsyncMock(spec=WebhookClient)
+        service = WebhookService(client)
+        payment = _payment()
+        payment.status = "succeeded"
+        payment.currency = "USD"
+
+        await service.send(url="https://example.com/hook", payment=payment)
+
+        assert client.post.await_args.kwargs["payload"]["status"] == "succeeded"
+        assert client.post.await_args.kwargs["payload"]["currency"] == "USD"
 
     @patch("src.services.webhook_service.asyncio.sleep", new_callable=AsyncMock)
     async def test_send_with_retry_succeeds_on_second_attempt(
@@ -205,7 +224,10 @@ class TestHandlePaymentWiring:
         self,
         mock_factory: AsyncMock,
     ) -> None:
-        """Handler создаёт сервис с сессией и делегирует handle()."""
+        """Кейс: handler создаёт сервис с сессией и делегирует handle().
+
+        Ожидаем: mock_factory вызван один раз, handle вызван один раз с правильными аргументами.
+        """
         svc = AsyncMock()
         mock_factory.return_value = svc
 

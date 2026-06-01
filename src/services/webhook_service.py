@@ -17,9 +17,9 @@ class WebhookService:
         """Одна попытка доставки webhook."""
         payload = {
             "payment_id": str(payment.id),
-            "status": payment.status.value,
+            "status": str(payment.status),
             "amount": str(payment.amount),
-            "currency": payment.currency.value,
+            "currency": str(payment.currency),
             "idempotency_key": payment.idempotency_key,
         }
         await self._client.post(url=url, payload=payload)
@@ -36,7 +36,7 @@ class WebhookService:
                 logger.info(
                     "Webhook delivered: payment_id=%s status=%s attempt=%s",
                     payment.id,
-                    payment.status.value,
+                    str(payment.status),
                     attempt,
                 )
                 return

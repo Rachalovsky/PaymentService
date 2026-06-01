@@ -54,7 +54,7 @@ class PaymentMessageService:
             logger.info(
                 "Payment not in terminal status, skip webhook: payment_id=%s status=%s",
                 payment.id,
-                payment.status.value,
+                str(payment.status),
             )
             return
 
