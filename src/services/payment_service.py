@@ -11,6 +11,8 @@ from src.domain.payment import PaymentCreate
 
 
 class PaymentService:
+    """Создание и чтение платежей (API)."""
+
     def __init__(
         self,
         payment_repo: PaymentRepository,
@@ -21,7 +23,10 @@ class PaymentService:
 
     async def create_payment(self, dto: PaymentCreate, idempotency_key: str) -> Payment:
         try:
-            return await self._create_payment_in_transaction(dto, idempotency_key)
+            return await self._create_payment_in_transaction(
+                dto=dto,
+                idempotency_key=idempotency_key,
+            )
         except IdempotencyKeyConflict:
             return await self._get_existing_by_idempotency_key(idempotency_key)
 
@@ -38,7 +43,7 @@ class PaymentService:
     ) -> Payment:
         async with self._payment_repo.transaction():
             existing = await self._payment_repo.find_by_idempotency_key(
-                idempotency_key,
+                key=idempotency_key,
                 for_update=True,
             )
             if existing is not None:
@@ -74,7 +79,7 @@ class PaymentService:
     async def _get_existing_by_idempotency_key(self, idempotency_key: str) -> Payment:
         async with self._payment_repo.transaction():
             existing = await self._payment_repo.find_by_idempotency_key(
-                idempotency_key,
+                key=idempotency_key,
                 for_update=True,
             )
             if existing is None:

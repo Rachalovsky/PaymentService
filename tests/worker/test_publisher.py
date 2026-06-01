@@ -32,7 +32,7 @@ class TestOutboxPublisher:
             side_effect=asyncio.CancelledError,
         ):
             with pytest.raises(asyncio.CancelledError):
-                await run_outbox_publisher(session_factory, broker)
+                await run_outbox_publisher(session_factory=session_factory, broker=broker)
 
         broker.publish.assert_awaited_once_with(
             payload,

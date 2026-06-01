@@ -14,12 +14,12 @@ class OutboxService:
 
     async def publish_pending(self, publish: PublishFn, batch: int) -> int:
         """Публикует до batch событий. При ошибке publish остальные в БД без изменений."""
-        events = await self._outbox.fetch_pending(batch)
+        events = await self._outbox.fetch_pending(limit=batch)
         published = 0
 
         for event in events:
             try:
-                await publish(event.payload, event.topic)
+                await publish(payload=event.payload, routing_key=event.topic)
             except Exception:
                 logger.exception(
                     "Failed to publish outbox event %s (topic=%s)",
@@ -28,7 +28,7 @@ class OutboxService:
                 )
                 break
 
-            await self._outbox.mark_published(event.id)
+            await self._outbox.mark_published(event_id=event.id)
             published += 1
             logger.debug(
                 "Outbox event published: id=%s aggregate_id=%s",

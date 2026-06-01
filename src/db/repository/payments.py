@@ -37,38 +37,60 @@ class PaymentRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get(self, payment_id: UUID) -> Payment | None:
-        result = await self._session.execute(select(Payment).where(Payment.id == payment_id))
+    async def get(self, payment_id: UUID, *, for_update: bool = False) -> Payment | None:
+        stmt = select(Payment).where(Payment.id == payment_id)
+        if for_update:
+            stmt = stmt.with_for_update()
+        result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def get_for_update(self, payment_id: UUID) -> Payment | None:
+        """Строка платежа с блокировкой до конца текущей транзакции."""
+        return await self.get(payment_id, for_update=True)
 
     async def add(self, payment: Payment) -> None:
         self._session.add(payment)
 
-    async def update_status(
-        self,
-        payment_id: UUID,
-        status: PaymentStatus,
-        processed_at: datetime | None,
-    ) -> None:
+    async def mark_processing(self, payment_id: UUID) -> None:
+        """pending → processing. Вызывать под ``FOR UPDATE`` блокировкой строки."""
         await self._session.execute(
-            update(Payment)
-            .where(Payment.id == payment_id)
-            .values(status=status, processed_at=processed_at)
-        )
-
-    async def mark_processed(
-        self,
-        payment_id: UUID,
-        status: PaymentStatus,
-        processed_at: datetime,
-    ) -> bool:
-        """Идемпотентная смена статуса: только если payment ещё pending."""
-        result = await self._session.execute(
             update(Payment)
             .where(
                 Payment.id == payment_id,
                 Payment.status == PaymentStatus.PENDING,
             )
+            .values(status=PaymentStatus.PROCESSING)
+        )
+
+    async def finalize_processing(
+        self,
+        payment_id: UUID,
+        status: PaymentStatus,
+        processed_at: datetime,
+    ) -> Payment | None:
+        """processing → succeeded|failed. Возвращает строку или ``None``, если платёж не найден."""
+        result = await self._session.execute(
+            update(Payment)
+            .where(
+                Payment.id == payment_id,
+                Payment.status == PaymentStatus.PROCESSING,
+            )
             .values(status=status, processed_at=processed_at)
+            .returning(Payment)
+        )
+        payment = result.scalar_one_or_none()
+        if payment is not None:
+            return payment
+        return await self.get(payment_id)
+
+    async def revert_processing(self, payment_id: UUID) -> bool:
+        """Откат processing → pending при ошибке шлюза."""
+        result = await self._session.execute(
+            update(Payment)
+            .where(
+                Payment.id == payment_id,
+                Payment.status == PaymentStatus.PROCESSING,
+            )
+            .values(status=PaymentStatus.PENDING)
         )
         return result.rowcount == 1

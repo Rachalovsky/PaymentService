@@ -1,4 +1,4 @@
-.PHONY: help lint test up down up-deps logs ps build migrate migrate-docker worker
+.PHONY: help lint test test-e2e up down up-deps logs ps build migrate migrate-docker worker
 
 .DEFAULT_GOAL := help
 
@@ -11,15 +11,16 @@ help:
 	@echo ""
 	@echo "  Локальная разработка:"
 	@echo "    make lint      ruff check + format"
-	@echo "    make test      pytest (нужен postgres: make up-deps)"
+	@echo "    make test      pytest без e2e (нужен postgres: make up-deps)"
+	@echo "    make test-e2e  e2e smoke (нужен make up: api + worker + rabbitmq)"
 	@echo "    make migrate   alembic upgrade head"
 	@echo "    make worker    outbox publisher + RabbitMQ (нужны postgres, rabbitmq)"
 	@echo ""
 	@echo "  Docker Compose:"
-	@echo "    make up        postgres + init_db (миграции) + rabbitmq + api"
+	@echo "    make up        postgres + init_db + rabbitmq + api + worker"
 	@echo "    make up-deps   только postgres + rabbitmq (для тестов / локального API)"
 	@echo "    make down      остановить контейнеры"
-	@echo "    make build     пересобрать образ api"
+	@echo "    make build     пересобрать образы api, worker, init_db"
 	@echo "    make ps        статус контейнеров"
 	@echo "    make logs      логи всех сервисов (follow)"
 	@echo ""
@@ -31,6 +32,9 @@ lint:
 
 test:
 	$(POETRY) pytest -v
+
+test-e2e:
+	$(POETRY) pytest -m e2e -v
 
 migrate:
 	$(POETRY) alembic upgrade head
@@ -47,7 +51,7 @@ up-deps:
 	$(COMPOSE) up -d postgres rabbitmq
 
 build:
-	$(COMPOSE) build api init_db
+	$(COMPOSE) build api worker init_db
 
 migrate-docker:
 	$(COMPOSE) run --rm init_db

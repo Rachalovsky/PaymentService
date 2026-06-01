@@ -15,6 +15,7 @@ async def run_outbox_publisher(
     broker: RabbitBroker,
 ) -> None:
     """Фоновый poll outbox → RabbitMQ (retry при сбое — на следующем тике)."""
+
     async def publish(payload: dict, routing_key: str) -> None:
         await broker.publish(
             payload,
@@ -33,7 +34,7 @@ async def run_outbox_publisher(
             async with session_factory() as session, session.begin():
                 service = outbox_service(session)
                 count = await service.publish_pending(
-                    publish,
+                    publish=publish,
                     batch=settings.OUTBOX_BATCH_SIZE,
                 )
                 if count:
