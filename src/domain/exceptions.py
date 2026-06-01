@@ -19,3 +19,7 @@ class DuplicatePaymentError(Exception):
 
 class IdempotencyKeyConflict(Exception):
     """Параллельный INSERT с одним idempotency_key (UNIQUE constraint)."""
+
+
+class WebhookDeliveryError(Exception):
+    """Не удалось доставить webhook (HTTP ошибка, таймаут, сеть)."""

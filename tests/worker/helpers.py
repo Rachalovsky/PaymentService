@@ -1,15 +1,18 @@
 from collections.abc import Awaitable, Callable
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from src.db.models.outbox import OutboxEvent
+from src.db.models.payments import Payment
 from src.di.services import outbox_service
+from src.domain.enums import Currency, PaymentStatus
 
 from tests.conftest import count_rows
 
 TOPIC = "payment.new"
 
-PublishFn = Callable[[dict, str], Awaitable[None]]
+PublishFn = Callable[..., Awaitable[None]]
 
 
 class PublishRecorder:
@@ -19,8 +22,8 @@ class PublishRecorder:
         self.calls: list[tuple[dict, str]] = []
         self._fail_on = fail_on
 
-    async def __call__(self, payload: dict, topic: str) -> None:
-        self.calls.append((payload, topic))
+    async def __call__(self, payload: dict, routing_key: str) -> None:
+        self.calls.append((payload, routing_key))
         if self._fail_on is not None and len(self.calls) == self._fail_on:
             msg = "broker unavailable"
             raise ConnectionError(msg)
@@ -72,6 +75,27 @@ async def seed_outbox_event(
     return aggregate_id, event_payload
 
 
+async def seed_pending_payment(
+    session_factory: async_sessionmaker,
+    idempotency_key: str | None = None,
+    webhook_url: str = "https://example.com/webhook",
+) -> UUID:
+    """Создаёт платёж в статусе pending и возвращает payment_id."""
+    async with session_factory() as session, session.begin():
+        payment = Payment(
+            idempotency_key=idempotency_key or f"key-{uuid4()}",
+            amount=Decimal("100.50"),
+            currency=Currency.USD,
+            description="Test payment",
+            metadata_={"order_id": "1"},
+            status=PaymentStatus.PENDING,
+            webhook_url=webhook_url,
+        )
+        session.add(payment)
+        await session.flush()
+        return payment.id
+
+
 async def run_publish_pending(
     session_factory: async_sessionmaker,
     publish: PublishFn,
@@ -79,7 +103,7 @@ async def run_publish_pending(
 ) -> int:
     """Вызывает OutboxService.publish_pending в транзакции, как worker."""
     async with session_factory() as session, session.begin():
-        return await outbox_service(session).publish_pending(publish, batch=batch)
+        return await outbox_service(session).publish_pending(publish=publish, batch=batch)
 
 
 def count_published(db_sync_url: str) -> int:

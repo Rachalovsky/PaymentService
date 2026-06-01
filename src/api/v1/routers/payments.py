@@ -27,14 +27,14 @@ async def create_payment(
     service: PaymentService = Depends(get_payment_service),
 ) -> PaymentCreateResponse:
     payment = await service.create_payment(
-        PaymentCreate(
+        dto=PaymentCreate(
             amount=body.amount,
             currency=body.currency,
             description=body.description,
             metadata=body.metadata,
             webhook_url=str(body.webhook_url),
         ),
-        idempotency_key,
+        idempotency_key=idempotency_key,
     )
     return PaymentCreateResponse.from_payment(payment)
 

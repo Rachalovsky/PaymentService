@@ -25,7 +25,11 @@ class TestOutboxServicePublishPending:
         """
         recorder = PublishRecorder()
 
-        count = await run_publish_pending(session_factory, recorder, batch=10)
+        count = await run_publish_pending(
+            session_factory=session_factory,
+            publish=recorder,
+            batch=10,
+        )
 
         assert count == 0
         assert recorder.calls == []
@@ -43,7 +47,11 @@ class TestOutboxServicePublishPending:
         aggregate_ids = await seed_outbox_events(session_factory, count=2)
         recorder = PublishRecorder()
 
-        count = await run_publish_pending(session_factory, recorder, batch=10)
+        count = await run_publish_pending(
+            session_factory=session_factory,
+            publish=recorder,
+            batch=10,
+        )
 
         assert count == 2
         assert len(recorder.calls) == 2
@@ -63,7 +71,11 @@ class TestOutboxServicePublishPending:
         await seed_outbox_events(session_factory, count=3)
         recorder = PublishRecorder()
 
-        count = await run_publish_pending(session_factory, recorder, batch=2)
+        count = await run_publish_pending(
+            session_factory=session_factory,
+            publish=recorder,
+            batch=2,
+        )
 
         assert count == 2
         assert count_unpublished(db_sync_url) == 1
@@ -82,7 +94,11 @@ class TestOutboxServicePublishPending:
         await seed_outbox_events(session_factory, count=3)
         recorder = PublishRecorder(fail_on=2)
 
-        count = await run_publish_pending(session_factory, recorder, batch=10)
+        count = await run_publish_pending(
+            session_factory=session_factory,
+            publish=recorder,
+            batch=10,
+        )
 
         assert count == 1
         assert len(recorder.calls) == 2
@@ -103,6 +119,10 @@ class TestOutboxServicePublishPending:
         await seed_outbox_event(session_factory, payload=payload)
         recorder = PublishRecorder()
 
-        await run_publish_pending(session_factory, recorder, batch=1)
+        await run_publish_pending(
+            session_factory=session_factory,
+            publish=recorder,
+            batch=1,
+        )
 
         assert recorder.calls == [(payload, TOPIC)]
