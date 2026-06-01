@@ -2,7 +2,7 @@ from functools import lru_cache
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.webhook_client import WebhookClient
+from src.integrations.webhook_client import WebhookClient
 from src.db.repository.outbox import OutboxRepository
 from src.db.repository.payments import PaymentRepository
 from src.integrations.payment_gateway import PaymentGateway

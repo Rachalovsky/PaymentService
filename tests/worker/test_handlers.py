@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
-from src.core.webhook_client import WebhookClient
+from src.integrations.webhook_client import WebhookClient
 from src.db.models.payments import Payment
 from src.domain.enums import Currency, PaymentStatus
 from src.domain.exceptions import PaymentNotFound, WebhookDeliveryError, WebhookDeliveryExhausted

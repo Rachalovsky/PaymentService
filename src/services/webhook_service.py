@@ -2,7 +2,7 @@ import asyncio
 
 from src.core.config import settings
 from src.core.logging import get_logger
-from src.core.webhook_client import WebhookClient
+from src.integrations.webhook_client import WebhookClient
 from src.db.models.payments import Payment
 from src.domain.exceptions import WebhookDeliveryError, WebhookDeliveryExhausted
 
