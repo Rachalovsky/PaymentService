@@ -1,4 +1,4 @@
-.PHONY: help lint test test-e2e up up-build down down-v up-deps logs ps build migrate migrate-docker worker
+.PHONY: help lint test test-e2e up up-build down down-v up-deps logs ps build migrate worker
 
 .DEFAULT_GOAL := help
 
@@ -60,9 +60,6 @@ up-deps:
 
 build:
 	$(COMPOSE) build api worker init_db
-
-migrate-docker:
-	$(COMPOSE) run --rm init_db
 
 worker:
 	$(POETRY) python -m src.worker.main
