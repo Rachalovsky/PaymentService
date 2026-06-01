@@ -115,8 +115,17 @@ def session_factory(async_engine):
     return async_sessionmaker(bind=async_engine, expire_on_commit=False)
 
 
+def _is_e2e_test(request: pytest.FixtureRequest) -> bool:
+    return request.node.get_closest_marker("e2e") is not None
+
+
 @pytest.fixture(autouse=True)
-def _truncate_tables(test_db_urls: dict[str, str]) -> Generator[None, None, None]:
+def _truncate_tables(request: pytest.FixtureRequest) -> Generator[None, None, None]:
+    # E2E ходит в docker compose (БД payments), не в payments_test.
+    if _is_e2e_test(request):
+        yield
+        return
+    test_db_urls = request.getfixturevalue("test_db_urls")
     dsn = test_db_urls["sync"].replace("postgresql+psycopg://", "postgresql://", 1)
     with psycopg.connect(dsn) as conn:
         conn.execute("TRUNCATE payments, outbox RESTART IDENTITY CASCADE")

@@ -1,4 +1,4 @@
-.PHONY: help lint test up down up-deps logs ps build migrate migrate-docker worker
+.PHONY: help lint test test-e2e up down up-deps logs ps build migrate migrate-docker worker
 
 .DEFAULT_GOAL := help
 
@@ -11,7 +11,8 @@ help:
 	@echo ""
 	@echo "  Локальная разработка:"
 	@echo "    make lint      ruff check + format"
-	@echo "    make test      pytest (нужен postgres: make up-deps)"
+	@echo "    make test      pytest без e2e (нужен postgres: make up-deps)"
+	@echo "    make test-e2e  e2e smoke (нужен make up: api + worker + rabbitmq)"
 	@echo "    make migrate   alembic upgrade head"
 	@echo "    make worker    outbox publisher + RabbitMQ (нужны postgres, rabbitmq)"
 	@echo ""
@@ -31,6 +32,9 @@ lint:
 
 test:
 	$(POETRY) pytest -v
+
+test-e2e:
+	$(POETRY) pytest -m e2e -v
 
 migrate:
 	$(POETRY) alembic upgrade head
