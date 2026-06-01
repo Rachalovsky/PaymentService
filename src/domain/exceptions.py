@@ -23,3 +23,7 @@ class IdempotencyKeyConflict(Exception):
 
 class WebhookDeliveryError(Exception):
     """Не удалось доставить webhook (HTTP ошибка, таймаут, сеть)."""
+
+
+class WebhookDeliveryExhausted(WebhookDeliveryError):
+    """Webhook не доставлен после исчерпания всех попыток retry."""
