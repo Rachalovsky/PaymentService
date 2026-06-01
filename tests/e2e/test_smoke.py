@@ -6,8 +6,8 @@ import httpx
 import pytest
 
 from tests.e2e.conftest import (
-    E2EConfig,
     PAYMENTS_PATH,
+    E2EConfig,
     PaymentPayloadFactory,
     get_dlq_message_count,
     wait_for_dlq_growth,

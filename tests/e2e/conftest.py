@@ -10,7 +10,6 @@ from urllib.parse import quote
 
 import httpx
 import pytest
-
 from src.domain.enums import Currency
 
 PAYMENTS_PATH = "/api/v1/payments"
@@ -65,15 +64,11 @@ async def e2e_stack(e2e_config: E2EConfig) -> E2EConfig:
             response = await client.get("/health")
     except httpx.HTTPError as exc:
         pytest.skip(
-            f"E2E: API недоступен по {e2e_config.base_url} ({exc}). "
-            "Запустите: docker compose up -d"
+            f"E2E: API недоступен по {e2e_config.base_url} ({exc}). Запустите: docker compose up -d"
         )
 
     if response.status_code != 200:
-        pytest.skip(
-            f"E2E: GET /health → {response.status_code}. "
-            "Запустите: docker compose up -d"
-        )
+        pytest.skip(f"E2E: GET /health → {response.status_code}. Запустите: docker compose up -d")
 
     try:
         await get_dlq_message_count(e2e_config)

@@ -1,4 +1,4 @@
-.PHONY: help lint test test-e2e up down up-deps logs ps build migrate migrate-docker worker
+.PHONY: help lint test test-e2e up up-build down down-v up-deps logs ps build migrate worker
 
 .DEFAULT_GOAL := help
 
@@ -17,9 +17,11 @@ help:
 	@echo "    make worker    outbox publisher + RabbitMQ (нужны postgres, rabbitmq)"
 	@echo ""
 	@echo "  Docker Compose:"
-	@echo "    make up        postgres + init_db + rabbitmq + api + worker"
+	@echo "    make up-build  собрать образы и поднять весь стек (рекомендуется)"
+	@echo "    make up        поднять стек (без пересборки)"
 	@echo "    make up-deps   только postgres + rabbitmq (для тестов / локального API)"
 	@echo "    make down      остановить контейнеры"
+	@echo "    make down-v    остановить и удалить volumes"
 	@echo "    make build     пересобрать образы api, worker, init_db"
 	@echo "    make ps        статус контейнеров"
 	@echo "    make logs      логи всех сервисов (follow)"
@@ -41,20 +43,23 @@ migrate:
 
 # --- Docker Compose ---
 
+up-build:
+	$(COMPOSE) up -d --build
+
 up:
 	$(COMPOSE) up -d
 
 down:
 	$(COMPOSE) down
 
+down-v:
+	$(COMPOSE) down -v
+
 up-deps:
 	$(COMPOSE) up -d postgres rabbitmq
 
 build:
 	$(COMPOSE) build api worker init_db
-
-migrate-docker:
-	$(COMPOSE) run --rm init_db
 
 worker:
 	$(POETRY) python -m src.worker.main
